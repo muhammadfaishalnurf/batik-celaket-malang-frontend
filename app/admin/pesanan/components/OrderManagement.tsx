@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { getAdminOrders, markOrderAsShipped } from "@/lib/api/orders";
+import {
+  archiveAdminOrder,
+  getAdminOrders,
+  markOrderAsShipped,
+  restoreAdminOrder,
+  syncAdminOrderPayment,
+} from "@/lib/api/orders";
 import type { AdminOrder, OrderStatus } from "@/types/order";
 
 const statuses: Array<{ value: OrderStatus | "SEMUA"; label: string }> = [
@@ -34,6 +40,7 @@ function formatDate(value: string) {
 export default function OrderManagement() {
   const [items, setItems] = useState<AdminOrder[]>([]);
   const [status, setStatus] = useState<OrderStatus | "SEMUA">("SEMUA");
+  const [showArchived, setShowArchived] = useState(false);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState<{ page: number; total: number; totalPages: number } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -45,7 +52,7 @@ export default function OrderManagement() {
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
-    const result = await getAdminOrders({ page, limit: 20, status });
+    const result = await getAdminOrders({ page, limit: 20, status, archived: showArchived });
     if (!result.ok || !result.data) {
       setItems([]);
       setPagination(null);
@@ -55,7 +62,7 @@ export default function OrderManagement() {
       setPagination(result.data.pagination);
     }
     setLoading(false);
-  }, [page, status]);
+  }, [page, status, showArchived]);
 
   useEffect(() => {
     void Promise.resolve().then(load);
@@ -83,6 +90,45 @@ export default function OrderManagement() {
     await load();
   }
 
+  async function setOrderArchived(order: AdminOrder, archived: boolean) {
+    const confirmation = archived
+      ? `Arsipkan pesanan #${order.number}? Data dan status pembayaran tetap tersimpan; pesanan tidak dibatalkan.`
+      : `Pulihkan pesanan #${order.number} ke daftar aktif?`;
+    if (!window.confirm(confirmation)) return;
+
+    setBusyId(order.id);
+    setNotice("");
+    setError("");
+    const result = archived
+      ? await archiveAdminOrder(order.id)
+      : await restoreAdminOrder(order.id);
+    setBusyId(null);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+
+    setNotice(archived
+      ? `Pesanan #${order.number} dipindahkan ke arsip.`
+      : `Pesanan #${order.number} dipulihkan.`);
+    await load();
+  }
+
+  async function syncOrderPayment(order: AdminOrder) {
+    setBusyId(order.id);
+    setNotice("");
+    setError("");
+    const result = await syncAdminOrderPayment(order.id);
+    setBusyId(null);
+    if (!result.ok) {
+      setError(result.message);
+      return;
+    }
+
+    setNotice(result.message);
+    await load();
+  }
+
   return (
     <main className="min-h-screen bg-[#FCFBF7] px-5 py-8 text-[#3A1F12] sm:px-8">
       <div className="mx-auto max-w-7xl">
@@ -92,21 +138,40 @@ export default function OrderManagement() {
             <h1 className="mt-2 text-3xl font-semibold">Pesanan</h1>
             <p className="mt-1 text-sm text-[#6E543C]">Kelola pembayaran dan proses pengiriman pesanan pelanggan.</p>
           </div>
-          <label className="flex items-center gap-2 text-sm font-medium">
-            Filter status
-            <select
-              className={inputClass}
-              value={status}
-              onChange={(event) => {
-                setPage(1);
-                setStatus(event.target.value as OrderStatus | "SEMUA");
-              }}
-            >
-              {statuses.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-            </select>
-          </label>
+          <div className="flex flex-wrap gap-3">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              Daftar
+              <select
+                className={inputClass}
+                value={showArchived ? "archived" : "active"}
+                onChange={(event) => {
+                  setPage(1);
+                  setShowArchived(event.target.value === "archived");
+                }}
+              >
+                <option value="active">Pesanan aktif</option>
+                <option value="archived">Arsip</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-2 text-sm font-medium">
+              Filter status
+              <select
+                className={inputClass}
+                value={status}
+                onChange={(event) => {
+                  setPage(1);
+                  setStatus(event.target.value as OrderStatus | "SEMUA");
+                }}
+              >
+                {statuses.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+              </select>
+            </label>
+          </div>
         </header>
 
+        <p className="mb-4 rounded-lg border border-[#E9DFCD] bg-white p-3 text-xs text-[#6E543C]">
+          Arsip hanya menyembunyikan pesanan dari daftar aktif. Data dan status pembayaran tetap tersimpan; mengarsipkan tidak membatalkan atau mengembalikan pembayaran.
+        </p>
         {notice && <p role="status" className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">{notice}</p>}
         {error && <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</div>}
 
@@ -115,7 +180,9 @@ export default function OrderManagement() {
         ) : error ? (
           <button type="button" onClick={() => void load()} className="rounded-lg border border-[#D7C5A8] px-4 py-2 text-sm font-semibold">Coba lagi</button>
         ) : items.length === 0 ? (
-          <div className="rounded-2xl border border-[#E9DFCD] bg-white p-10 text-center text-sm text-[#6E543C]">Belum ada pesanan pada kategori ini.</div>
+          <div className="rounded-2xl border border-[#E9DFCD] bg-white p-10 text-center text-sm text-[#6E543C]">
+            {showArchived ? "Belum ada pesanan di arsip." : "Belum ada pesanan pada kategori ini."}
+          </div>
         ) : (
           <>
             <div className="space-y-4">
@@ -126,9 +193,29 @@ export default function OrderManagement() {
                       <h2 className="font-semibold">#{order.number}</h2>
                       <p className="mt-1 text-xs text-[#806448]">{formatDate(order.createdAt)}</p>
                     </div>
-                    <span className="rounded-full bg-[#F6EFE3] px-3 py-1 text-xs font-semibold text-[#6E543C]">
-                      {statusLabel(order.status)} · Pembayaran {order.paymentStatus === "PAID" ? "Lunas" : order.paymentStatus}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-[#F6EFE3] px-3 py-1 text-xs font-semibold text-[#6E543C]">
+                        {statusLabel(order.status)} · Pembayaran {order.paymentStatus === "PAID" ? "Lunas" : order.paymentStatus}
+                      </span>
+                      {!showArchived && order.status === "PENDING_PAYMENT" && order.paymentStatus === "PENDING" && (
+                        <button
+                          type="button"
+                          disabled={busyId === order.id}
+                          onClick={() => void syncOrderPayment(order)}
+                          className="rounded-lg border border-[#D7C5A8] px-3 py-1.5 text-xs font-semibold hover:bg-[#F6EFE3] disabled:opacity-50"
+                        >
+                          {busyId === order.id ? "Memeriksa…" : "Periksa Midtrans"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={busyId === order.id}
+                        onClick={() => void setOrderArchived(order, !showArchived)}
+                        className="rounded-lg border border-[#D7C5A8] px-3 py-1.5 text-xs font-semibold hover:bg-[#F6EFE3] disabled:opacity-50"
+                      >
+                        {busyId === order.id ? "Menyimpan…" : showArchived ? "Pulihkan" : "Arsipkan"}
+                      </button>
+                    </div>
                   </div>
 
                   <div className="grid gap-5 py-4 md:grid-cols-[1fr_1fr_1.2fr]">
