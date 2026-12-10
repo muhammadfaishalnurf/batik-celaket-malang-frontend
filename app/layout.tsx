@@ -6,6 +6,9 @@ import { StoreLogoProvider } from "@/context/StoreLogoContext";
 export const metadata: Metadata = {
   title: "Batik Celaket",
   description: "Batik Celaket",
+  icons: {
+    icon: "/icon.png",
+  },
 };
 
 // Jika project Anda sudah punya app/layout.tsx, cukup bungkus {children} dengan <AuthProvider>.
