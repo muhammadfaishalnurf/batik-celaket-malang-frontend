@@ -76,7 +76,7 @@ export default function LogoManagement() {
           <Link href="/admin/dashboard" className="text-sm text-[#806448] hover:underline">← Dashboard</Link>
           <h1 className="mt-2 text-3xl font-semibold">Logo Toko</h1>
           <p className="mt-1 text-sm text-[#6E543C]">
-            Unggah satu logo untuk digunakan bersama di dashboard admin dan aplikasi mobile.
+            Logo digunakan di dashboard, ikon tab browser, dan tampilan aplikasi mobile. Ikon aplikasi di layar utama ponsel berubah setelah versi aplikasi baru dipasang.
           </p>
         </header>
 
@@ -119,7 +119,7 @@ export default function LogoManagement() {
             )}
 
             <p className="text-xs leading-5 text-[#806448]">
-              Logo akan tersimpan di server gambar dan diperbarui di semua tampilan setelah berhasil diunggah.
+              Logo akan tersimpan di server gambar. Favicon web dan tampilan aplikasi mobile mengikuti logo baru setelah berhasil diunggah.
             </p>
             <button
               type="submit"

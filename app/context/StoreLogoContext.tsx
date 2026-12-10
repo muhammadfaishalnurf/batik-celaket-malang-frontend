@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { getStoreLogo } from "@/lib/api/store-logo";
+import { resolveApiAssetUrl } from "@/lib/api/client";
 
 interface StoreLogoContextValue {
   logoUrl: string | null;
@@ -32,6 +33,16 @@ export function StoreLogoProvider({ children }: { children: React.ReactNode }) {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!logoUrl) return;
+
+    const faviconUrl = resolveApiAssetUrl(logoUrl);
+    document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]').forEach((link) => {
+      link.href = faviconUrl;
+      link.removeAttribute("type");
+    });
+  }, [logoUrl]);
 
   const value = useMemo(
     () => ({ logoUrl, setLogoUrl }),
