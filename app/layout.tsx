@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
+import { StoreLogoProvider } from "@/context/StoreLogoContext";
 
 export const metadata: Metadata = {
   title: "Batik Celaket",
@@ -12,7 +13,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="id">
       <body>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <StoreLogoProvider>{children}</StoreLogoProvider>
+        </AuthProvider>
       </body>
     </html>
   );

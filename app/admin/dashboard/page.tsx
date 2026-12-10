@@ -3,6 +3,7 @@
 import { useAuth } from "@/context/AuthContext";
 import Link from "next/link";
 import { ArrowUpRight, ShoppingBag, UsersRound } from "lucide-react";
+import FinancialOverview from "./components/FinancialOverview";
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -18,6 +19,8 @@ export default function DashboardPage() {
             Kelola katalog dan akun yang digunakan pada aplikasi mobile Batik Celaket.
           </p>
         </header>
+
+        <FinancialOverview />
 
         <section className="mt-6" aria-labelledby="admin-menu-title">
           <div className="mb-4">

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, ImagePlus, LayoutDashboard, LogOut, Menu, ShoppingBag, TicketPercent, UsersRound, WalletCards, X, type LucideIcon } from "lucide-react";
+import { ClipboardList, Image as ImageIcon, ImagePlus, LayoutDashboard, LogOut, Menu, ShoppingBag, TicketPercent, UsersRound, WalletCards, X, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import BatikLogo from "@/components/BatikLogo";
 
@@ -28,6 +28,7 @@ const navigation: NavigationSection[] = [
     items: [
       { href: "/admin/produk", label: "Produk", icon: ShoppingBag },
       { href: "/admin/dokumentasi", label: "Dokumentasi Toko", icon: ImagePlus },
+      { href: "/admin/logo", label: "Logo Toko", icon: ImageIcon },
     ],
   },
   {

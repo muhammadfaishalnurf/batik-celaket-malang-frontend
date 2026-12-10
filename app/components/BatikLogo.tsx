@@ -1,4 +1,8 @@
-import React from "react";
+"use client";
+
+import Image from "next/image";
+import { useStoreLogo } from "@/context/StoreLogoContext";
+import { resolveApiAssetUrl } from "@/lib/api/client";
 
 interface BatikLogoProps {
   size?: number;
@@ -8,9 +12,23 @@ interface BatikLogoProps {
 }
 
 export default function BatikLogo({ size = 48, variant = "dark-card", className }: BatikLogoProps) {
+  const { logoUrl } = useStoreLogo();
   const dark = variant === "dark-card";
   const bg = dark ? "#4A2F1C" : "#F3ECE0";
   const stroke = dark ? "#F2C86B" : "#4A2F1C";
+
+  if (logoUrl) {
+    return (
+      <Image
+        src={resolveApiAssetUrl(logoUrl)}
+        width={size}
+        height={size}
+        alt="Logo Batik Celaket"
+        className={`rounded-[27%] object-cover ${className ?? ""}`}
+        unoptimized
+      />
+    );
+  }
 
   return (
     <svg
